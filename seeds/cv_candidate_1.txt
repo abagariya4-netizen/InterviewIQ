@@ -1,0 +1,18 @@
+Rahul Sharma
+Mumbai, India | rahul.sharma@email.com
+
+Experience:
+Product Analyst, Flipkart (2022 - Present)
+- Analyzed user behavior on the search page, identifying a drop-off issue that led to a 12% improvement in click-through rates.
+- Created dashboards in Tableau for the category management team.
+- Assisted the PM in writing PRDs for the "Save for Later" feature.
+
+Software Engineer, Infosys (2020 - 2022)
+- Developed backend microservices in Java/Spring Boot for a banking client.
+- Reduced API latency by 20% through query optimization.
+
+Education:
+B.Tech in Computer Science, NIT Nagpur (2016 - 2020)
+
+Skills:
+SQL, Python, JIRA, Wireframing, Google Analytics.

@@ -1,0 +1,18 @@
+Role: Associate Product Manager (APM)
+Company: The Sleep Company
+
+About the Role:
+We are looking for an ambitious APM to join our tech team. You will work on our D2C e-commerce platform to improve conversion rates, enhance user experience, and streamline checkout flows. 
+
+Responsibilities:
+- Work with engineering and design to launch new features on the D2C website.
+- Analyze funnel metrics (Bounce rate, Add to Cart, Checkout drop-offs).
+- Conduct A/B testing for landing pages and product pages.
+- Write PRDs, create wireframes, and manage the sprint backlog.
+- Talk to customers to understand pain points in purchasing mattresses online.
+
+Requirements:
+- 1-3 years of experience in product management or business analysis.
+- Experience with Google Analytics, Mixpanel, and Jira.
+- Data-driven mindset.
+- Excellent communication skills.

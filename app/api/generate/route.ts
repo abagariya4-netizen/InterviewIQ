@@ -215,6 +215,23 @@ export async function POST(req: Request) {
           },
         });
 
+        // Save configuration to the Position if it's the first candidate (defaultDuration is null)
+        const currentPosition = await prisma.position.findUnique({
+          where: { id: positionIdToUse },
+        });
+        if (currentPosition && currentPosition.defaultDuration === null) {
+          await prisma.position.update({
+            where: { id: positionIdToUse },
+            data: {
+              defaultDuration: duration,
+              includeCaseStudy: includeCaseStudy,
+              domainTopics: Array.isArray(domainTopics) ? domainTopics.join(", ") : domainTopics || "",
+              softSkillTraits: Array.isArray(traits) ? JSON.stringify(traits) : traits || "[]",
+              difficultyLevel: difficulty,
+            },
+          });
+        }
+
         // Send final "done" event with the interview ID so the client can redirect
         controller.enqueue(
           encoder.encode(

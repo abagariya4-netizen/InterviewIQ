@@ -36,6 +36,7 @@ function NewInterviewForm() {
   const [candidateName, setCandidateName] = useState("");
   const [positionTitle, setPositionTitle] = useState("");
   const [isExistingPosition, setIsExistingPosition] = useState(false);
+  const [hasExistingConfig, setHasExistingConfig] = useState(false);
 
   // Step 2 State
   const [duration, setDuration] = useState(30);
@@ -59,6 +60,33 @@ function NewInterviewForm() {
             setPositionTitle(data.data.title);
             setJdText(data.data.jdText);
             setIsExistingPosition(true);
+
+            // Pre-fill interview configuration if it exists on the position
+            if (data.data.defaultDuration !== null && data.data.defaultDuration !== undefined) {
+              setDuration(data.data.defaultDuration);
+              setHasExistingConfig(true);
+            }
+            if (data.data.difficultyLevel !== null && data.data.difficultyLevel !== undefined) {
+              setDifficulty(data.data.difficultyLevel);
+            }
+            if (data.data.includeCaseStudy !== null && data.data.includeCaseStudy !== undefined) {
+              setIncludeCaseStudy(data.data.includeCaseStudy);
+            }
+            if (data.data.domainTopics !== null && data.data.domainTopics !== undefined) {
+              setDomainTopics(data.data.domainTopics);
+            }
+            if (data.data.softSkillTraits !== null && data.data.softSkillTraits !== undefined) {
+              try {
+                const parsedTraits = JSON.parse(data.data.softSkillTraits);
+                if (Array.isArray(parsedTraits)) {
+                  setSelectedTraits(parsedTraits);
+                } else {
+                  setSelectedTraits(data.data.softSkillTraits.split(",").map((t: string) => t.trim()).filter((t: string) => t));
+                }
+              } catch {
+                setSelectedTraits(data.data.softSkillTraits.split(",").map((t: string) => t.trim()).filter((t: string) => t));
+              }
+            }
           }
         })
         .catch((err) => console.error("Error loading position:", err))
@@ -289,6 +317,15 @@ function NewInterviewForm() {
                 <CardTitle className="text-3xl text-primary">Configure Interview</CardTitle>
               </CardHeader>
               <CardContent className="space-y-8">
+                {hasExistingConfig && (
+                  <div className="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-sm flex items-start gap-3 shadow-sm mb-6">
+                    <span className="text-xl">⚠️</span>
+                    <div>
+                      <strong className="block text-sm font-bold">Calibration Warning</strong>
+                      <span>Settings pre-filled from this position to keep candidates comparable. Changing them may affect fair comparison across candidates.</span>
+                    </div>
+                  </div>
+                )}
                 {/* Duration & Difficulty */}
                 <div className="grid grid-cols-2 gap-8">
                   <div className="space-y-2">

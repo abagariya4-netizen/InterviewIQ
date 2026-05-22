@@ -55,17 +55,22 @@ model VerificationToken {
 }
 
 model Position {
-  id           String      @id @default(cuid())
-  title        String
-  jdText       String
-  jdFileName   String?
-  status       String      @default("OPEN")
-  createdById  String?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  closedAt     DateTime?
-  interviews   Interview[]
-  createdBy    User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  id               String      @id @default(cuid())
+  title            String
+  jdText           String
+  jdFileName       String?
+  status           String      @default("OPEN")
+  createdById      String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  closedAt         DateTime?
+  interviews       Interview[]
+  createdBy        User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  defaultDuration  Int?
+  includeCaseStudy Boolean?
+  domainTopics     String?
+  softSkillTraits  String?
+  difficultyLevel  String?
 }
 
 model Interview {

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const TRAITS = [
   { id: "hustle", label: "Hustle", desc: "Resourceful and moves fast." },
@@ -20,8 +20,11 @@ const TRAITS = [
   { id: "customer-obsession", label: "Customer-obsession", desc: "Prioritizes customer needs above all." },
 ];
 
-export default function NewInterviewPage() {
+function NewInterviewForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const positionId = searchParams.get("positionId");
+
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState("");
@@ -31,6 +34,8 @@ export default function NewInterviewPage() {
   const [cvText, setCvText] = useState("");
   const [roleName, setRoleName] = useState("");
   const [candidateName, setCandidateName] = useState("");
+  const [positionTitle, setPositionTitle] = useState("");
+  const [isExistingPosition, setIsExistingPosition] = useState(false);
 
   // Step 2 State
   const [duration, setDuration] = useState(30);
@@ -41,8 +46,28 @@ export default function NewInterviewPage() {
   const [difficulty, setDifficulty] = useState("Mid");
   const [mixPreference, setMixPreference] = useState("balanced"); // more behavioral, balanced, more scenario-based
 
-  // Output State
-  const [resultId, setResultId] = useState<string | null>(null);
+  // Load position details if positionId is provided
+  useEffect(() => {
+    if (positionId) {
+      setLoading(true);
+      setLoadingMsg("Loading position details...");
+      fetch(`/api/positions/${positionId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.data) {
+            setRoleName(data.data.title);
+            setPositionTitle(data.data.title);
+            setJdText(data.data.jdText);
+            setIsExistingPosition(true);
+          }
+        })
+        .catch((err) => console.error("Error loading position:", err))
+        .finally(() => {
+          setLoading(false);
+          setLoadingMsg("");
+        });
+    }
+  }, [positionId]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, setter: (text: string) => void) => {
     if (!e.target.files?.[0]) return;
@@ -73,12 +98,21 @@ export default function NewInterviewPage() {
 
   const generatePaper = async () => {
     setLoading(true);
-    const messages = ["Reading CV...", "Analyzing JD...", "Checking Calibration...", "Generating questions...", "Building rubrics..."];
-    let i = 0;
+    setLoadingMsg("Connecting to AI...");
+
+    const rotatingMsgs = [
+      "Reading CV...",
+      "Analyzing JD...",
+      "Checking Calibration...",
+      "Generating questions...",
+      "Building rubrics...",
+      "Almost there...",
+    ];
+    let msgIdx = 0;
     const interval = setInterval(() => {
-      i = (i + 1) % messages.length;
-      setLoadingMsg(messages[i]);
-    }, 2500);
+      msgIdx = (msgIdx + 1) % rotatingMsgs.length;
+      setLoadingMsg(rotatingMsgs[msgIdx]);
+    }, 3000);
 
     try {
       const res = await fetch("/api/generate", {
@@ -93,23 +127,62 @@ export default function NewInterviewPage() {
           difficulty,
           includeCaseStudy,
           caseStudyMinutes: includeCaseStudy ? caseStudyMinutes : 0,
-          domainTopics: domainTopics.split(",").map(t => t.trim()).filter(t => t),
+          domainTopics: domainTopics.split(",").map((t) => t.trim()).filter((t) => t),
           traits: selectedTraits,
-          mixPreference
-        })
+          mixPreference,
+        }),
       });
 
-      const data = await res.json();
-      clearInterval(interval);
-      if (data.success) {
-        router.push(`/interview/${data.data.id}`);
-      } else {
-        alert("Generation failed: " + data.error);
+      if (!res.ok || !res.body) {
+        throw new Error(`Server error: ${res.status}`);
       }
-    } catch (err) {
+
+      // Consume the SSE stream
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Process complete SSE lines from the buffer
+        const lines = buffer.split("\n");
+        // Keep the last (potentially incomplete) line in the buffer
+        buffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const jsonStr = line.slice(6).trim();
+          if (!jsonStr) continue;
+
+          let event: any;
+          try {
+            event = JSON.parse(jsonStr);
+          } catch {
+            continue;
+          }
+
+          if (event.type === "progress") {
+            // UI is already rotating via interval — nothing extra needed
+          } else if (event.type === "done") {
+            clearInterval(interval);
+            setLoadingMsg("Done! Redirecting...");
+            router.push(`/interview/${event.interviewId}`);
+            return;
+          } else if (event.type === "error") {
+            throw new Error(event.error ?? "Unknown generation error");
+          }
+        }
+      }
+
+      throw new Error("Stream ended without a done event");
+    } catch (err: any) {
       clearInterval(interval);
       console.error(err);
-      alert("Error generating paper");
+      alert("Error generating paper: " + (err.message ?? err));
     } finally {
       setLoading(false);
     }
@@ -138,10 +211,27 @@ export default function NewInterviewPage() {
                 <CardTitle className="text-3xl text-primary">Upload Details</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
+                {/* Existing Position Locked Banner */}
+                {isExistingPosition && (
+                  <div className="bg-teal-50 border border-teal-200 p-4 rounded-xl text-teal-800 flex items-start gap-3 shadow-sm mb-6">
+                    <span className="text-xl">📋</span>
+                    <div>
+                      <strong className="block text-sm font-bold">Interviewing for Position: {positionTitle}</strong>
+                      <span className="text-xs text-teal-600">The Job Description is locked and loaded. Please enter the candidate's name and CV to continue.</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Role Name</Label>
-                    <Input placeholder="e.g. Product Manager" value={roleName} onChange={e => setRoleName(e.target.value)} />
+                    <Label>{isExistingPosition ? "Role Name (Locked)" : "Role Name"}</Label>
+                    <Input 
+                      placeholder="e.g. Product Manager" 
+                      value={roleName} 
+                      onChange={e => !isExistingPosition && setRoleName(e.target.value)} 
+                      disabled={isExistingPosition}
+                      className={isExistingPosition ? "bg-slate-100 font-semibold text-slate-700 cursor-not-allowed" : ""}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Candidate Name</Label>
@@ -149,19 +239,26 @@ export default function NewInterviewPage() {
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <h3 className="font-semibold text-lg border-b pb-2">Job Description</h3>
-                  <div className="flex items-center gap-4">
-                    <Input type="file" accept=".pdf,.docx" onChange={e => handleFileUpload(e, setJdText)} />
-                    <span className="text-sm text-muted-foreground">OR Paste Text</span>
+                {/* Hide Job Description field if using existing position */}
+                {!isExistingPosition ? (
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-lg border-b pb-2">Job Description</h3>
+                    <div className="flex items-center gap-4">
+                      <Input type="file" accept=".pdf,.docx" onChange={e => handleFileUpload(e, setJdText)} />
+                      <span className="text-sm text-muted-foreground">OR Paste Text</span>
+                    </div>
+                    <textarea 
+                      className="w-full min-h-[150px] p-3 border rounded-md text-sm focus:ring-2 focus:ring-primary/50 outline-none transition-all" 
+                      placeholder="Paste JD here..."
+                      value={jdText}
+                      onChange={e => setJdText(e.target.value)}
+                    />
                   </div>
-                  <textarea 
-                    className="w-full min-h-[150px] p-3 border rounded-md text-sm focus:ring-2 focus:ring-primary/50 outline-none transition-all" 
-                    placeholder="Paste JD here..."
-                    value={jdText}
-                    onChange={e => setJdText(e.target.value)}
-                  />
-                </div>
+                ) : (
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-500 font-mono max-h-24 overflow-y-auto">
+                    <strong>JD loaded:</strong> {jdText.substring(0, 300)}...
+                  </div>
+                )}
 
                 <div className="space-y-4">
                   <h3 className="font-semibold text-lg border-b pb-2">Candidate CV</h3>
@@ -318,5 +415,17 @@ export default function NewInterviewPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function NewInterviewPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    }>
+      <NewInterviewForm />
+    </Suspense>
   );
 }

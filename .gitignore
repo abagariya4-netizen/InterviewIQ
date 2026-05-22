@@ -1,7 +1,18 @@
+# Dependencies
 node_modules
+
+# Next.js build
 .next
+
+# Environment files (secrets!)
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+*.local
+
+# SQLite database
+dev.db
+prisma/dev.db
+
+# Auto-generated
+tsconfig.tsbuildinfo
+next-env.d.ts

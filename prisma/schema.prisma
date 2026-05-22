@@ -13,8 +13,10 @@ model User {
   email         String?   @unique
   emailVerified DateTime?
   image         String?
+  password      String?
   accounts      Account[]
   sessions      Session[]
+  positions     Position[]
 }
 
 model Account {
@@ -23,12 +25,12 @@ model Account {
   type               String
   provider           String
   providerAccountId  String
-  refresh_token      String?  @db.Text
-  access_token       String?  @db.Text
+  refresh_token      String?
+  access_token       String?
   expires_at         Int?
   token_type         String?
   scope              String?
-  id_token           String?  @db.Text
+  id_token           String?
   session_state      String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -52,15 +54,36 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+model Position {
+  id           String      @id @default(cuid())
+  title        String
+  jdText       String
+  jdFileName   String?
+  status       String      @default("OPEN")
+  createdById  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  closedAt     DateTime?
+  interviews   Interview[]
+  createdBy    User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+}
+
 model Interview {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   candidateName  String
   role           String
-  date           DateTime @default(now())
-  status         String   @default("GENERATED")
+  date           DateTime  @default(now())
+  status         String    @default("GENERATED")
   duration       Int
   difficulty     String
-  questionPaper  Json
+  questionPaper  String
   isCalibrationAnchor Boolean @default(false)
   userId         String?
+  positionId     String?
+  position       Position? @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  totalScore     Int?
+  maxScore       Int?
+  scoringStatus  String    @default("PENDING")
+  scores         String?
 }
+

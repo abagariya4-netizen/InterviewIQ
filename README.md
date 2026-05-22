@@ -6,7 +6,7 @@ An AI-powered tool for The Sleep Company to generate tailored, bias-free intervi
 - Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui
 - Prisma (PostgreSQL)
 - NextAuth.js
-- Anthropic Claude API (Sonnet)
+- Gemini API (Flash)
 - pdf-parse & mammoth
 
 ## Setup Instructions
@@ -20,7 +20,7 @@ An AI-powered tool for The Sleep Company to generate tailored, bias-free intervi
    ```bash
    cp .env.example .env
    ```
-   Fill in your `ANTHROPIC_API_KEY`, `NEXTAUTH_SECRET`, and `DATABASE_URL`.
+   Fill in your `GEMINI_API_KEY`, `NEXTAUTH_SECRET`, and `DATABASE_URL`.
 4. Run Prisma DB push:
    ```bash
    npx prisma db push
@@ -34,6 +34,6 @@ An AI-powered tool for The Sleep Company to generate tailored, bias-free intervi
 
 1. Push your code to GitHub.
 2. Import the project in Vercel.
-3. Add the environment variables (`ANTHROPIC_API_KEY`, `NEXTAUTH_SECRET`, `DATABASE_URL`, `NEXTAUTH_URL`).
+3. Add the environment variables (`GEMINI_API_KEY`, `NEXTAUTH_SECRET`, `DATABASE_URL`, `NEXTAUTH_URL`).
 4. In the "Build & Development Settings", set the Build Command to `npm run build` (which includes `prisma generate`).
 5. Deploy.
